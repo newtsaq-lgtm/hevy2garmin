@@ -16,6 +16,7 @@ interface Props {
   /** Put the workout's Hevy photos on its Garmin activity (#237). */
   photosEnabled: boolean;
   mergeWatchStrategy: string;
+  measurementUnits?: "imperial" | "metric";
   weightKg: number | null;
   // Profile
   birthYear: number | null;
@@ -98,6 +99,7 @@ export function SettingsForm(p: Props) {
   const [hrFusion, setHrFusion] = useState(p.hrFusionEnabled);
   const [photos, setPhotos] = useState(p.photosEnabled);
   const [strategy, setStrategy] = useState(p.mergeWatchStrategy);
+  const [units, setUnits] = useState<"imperial" | "metric">(p.measurementUnits ?? "imperial");
   const [weight, setWeight] = useState(p.weightKg != null ? String(p.weightKg) : "");
   const [birthYear, setBirthYear] = useState(p.birthYear != null ? String(p.birthYear) : "");
   const [sex, setSex] = useState(p.sex ?? "male");
@@ -151,6 +153,7 @@ export function SettingsForm(p: Props) {
           merge_watch_strategy: strategy,
           merge_mode: mergeMode,
           description_enabled: descEnabled,
+          measurement_units: units,
           merge_overlap_pct: numOrUndef(overlap) ?? 70,
           merge_max_drift_min: numOrUndef(drift) ?? 20,
           merge_activity_types: ["strength_training", ...extras],
@@ -226,8 +229,10 @@ export function SettingsForm(p: Props) {
         <h3 className="mb-2 text-sm font-semibold text-text">Your profile</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className={cardCls}>
-            <label className={labelCls} htmlFor="sf-weight">Body weight (kg)</label>
-            <input id="sf-weight" type="number" min={1} max={499} step={0.1} value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="80" className={controlCls} />
+            <label className={labelCls} htmlFor="sf-units">Measurement system</label>
+             <select id="sf-units" className={controlCls} value={units} onChange={(e) => setUnits(e.target.value === "metric" ? "metric" : "imperial")}><option value="imperial">Imperial (lbs, miles)</option><option value="metric">Metric (kg, kilometers)</option></select>
+             <label className={labelCls} htmlFor="sf-weight">Body weight ({units === "imperial" ? "lbs" : "kg"})</label>
+            <input id="sf-weight" type="number" min={1} max={units === "imperial" ? 1100 : 499} step={0.1} value={units === "imperial" && weight !== "" ? String(Number((Number(weight) / 0.45359237).toFixed(1))) : weight} onChange={(e) => setWeight(units === "imperial" && e.target.value !== "" ? String(Number(e.target.value) * 0.45359237) : e.target.value)} placeholder={units === "imperial" ? "180" : "80"} className={controlCls} />
           </div>
           <div className={cardCls}>
             <label className={labelCls} htmlFor="sf-birthyear">Birth year</label>
