@@ -17,6 +17,7 @@ export interface SyncSettings {
   merge: MergeSettings;
   hrFusion: boolean;
   descriptionEnabled: boolean;
+  measurementUnits?: "imperial" | "metric";
   /**
    * Who the user is and how long their sets take. Without it a FIT is encoded
    * for an 80 kg person born in 1990, with no timezone, whoever is syncing.
@@ -163,6 +164,7 @@ export async function loadSyncSettings(sql: Sql): Promise<SyncSettings> {
     },
     hrFusion: bool(hrCfg?.enabled, d.hrFusion),
     descriptionEnabled: bool(mergeCfg?.description_enabled, d.descriptionEnabled),
+    measurementUnits: mergeCfg?.measurement_units === "metric" ? "metric" : "imperial",
     profile,
     photos: bool(photosCfg?.enabled, d.photos),
   };
