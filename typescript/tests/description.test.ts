@@ -15,7 +15,7 @@ describe("generateDescription working sets", () => {
       { type: "failure", weight_kg: 80, reps: 6 },
       { type: "dropset", weight_kg: 60, reps: 10 },
     ] }]), null, null);
-    expect(desc).toContain("• Bench Press: 4 sets · 80.0kg × 10");
+    expect(desc).toContain("• Bench Press: 4 sets\n  Set 1: 176.4 lbs × 8\n  Set 2: 176.4 lbs × 8\n  Set 3: 176.4 lbs × 6\n  Set 4: 132.3 lbs × 10");
   });
 
   it("lists an exercise logged with only failure sets", () => {
@@ -23,7 +23,7 @@ describe("generateDescription working sets", () => {
       { type: "failure", weight_kg: 0, reps: 12 },
       { type: "failure", weight_kg: 0, reps: 9 },
     ] }]), null, null);
-    expect(desc).toContain("• Pull Up: 2 sets · 0.0kg × 12");
+    expect(desc).toContain("• Pull Up: 2 sets\n  Set 1: 0 lbs × 12\n  Set 2: 0 lbs × 9");
   });
 
   it("leaves warmups out of the working count, and warmup-only shows warmup sets", () => {
@@ -39,7 +39,7 @@ describe("generateDescription working sets", () => {
         { type: "warmup", weight_kg: 0, reps: 15 },
       ] },
     ]), null, null);
-    expect(desc).toContain("• Squat: 2 sets · 120.0kg × 5");
+    expect(desc).toContain("• Squat: 2 sets\n  Set 1: 264.6 lbs × 5");
     expect(desc).toContain("• Band Pull Apart: 2 warmup sets");
   });
 
@@ -48,7 +48,7 @@ describe("generateDescription working sets", () => {
       { type: "normal", weight_kg: 15, reps: 10 },
       { weight_kg: 15, reps: 10 },
     ] }]), null, null);
-    expect(desc).toContain("• Curl: 2 sets · 15.0kg × 10");
+    expect(desc).toContain("• Curl: 2 sets\n  Set 1: 33.1 lbs × 10");
   });
 
   it("takes the top weight and reps from a failure set", () => {
@@ -56,7 +56,7 @@ describe("generateDescription working sets", () => {
       { type: "normal", weight_kg: 40, reps: 8 },
       { type: "failure", weight_kg: 45, reps: 11 },
     ] }]), null, null);
-    expect(desc).toContain("• Overhead Press: 2 sets · 45.0kg × 11");
+    expect(desc).toContain("• Overhead Press: 2 sets\n  Set 1: 88.2 lbs × 8\n  Set 2: 99.2 lbs × 11");
   });
 
   it("counts failure sets on cardio exercises", () => {
@@ -64,7 +64,7 @@ describe("generateDescription working sets", () => {
       { type: "normal", distance_meters: 3000, duration_seconds: 900 },
       { type: "failure", distance_meters: 2000, duration_seconds: 900 },
     ] }]), null, null);
-    expect(desc).toContain("• Treadmill: 2 sets · 5.0km · 30min");
+    expect(desc).toContain("• Treadmill: 2 sets · 3.11 mi · 30min");
   });
 });
 
@@ -78,7 +78,7 @@ describe("generateDescription heart line", () => {
 
   it("without a max, is byte-identical to the output before max HR existed", () => {
     expect(generateDescription(timed, 647, 118)).toBe(
-      "🏋️ Push Day\n⏱️ 60 min\n🔥 647 kcal\n❤️ avg 118 bpm\n\n• Bench Press: 1 set · 80.0kg × 5\n\n— synced by hevy2garmin",
+      "🏋️ Push Day\n⏱️ 60 min\n🔥 647 kcal\n❤️ avg 118 bpm\n\n• Bench Press: 1 set\n  Set 1: 176.4 lbs × 5\n\n— synced by hevy2garmin",
     );
     expect(generateDescription(timed, 647, 118, null)).toBe(generateDescription(timed, 647, 118));
   });
@@ -92,4 +92,13 @@ describe("generateDescription heart line", () => {
     expect(desc).not.toContain("kcal");
     expect(desc).not.toContain("❤️");
   });
+});
+
+it("supports metric and imperial distance and mixed warmups", () => {
+ const w = workout([{title:"Lift",sets:[{type:"warmup",weight_kg:20,reps:10},{weight_kg:45.359237,reps:8}]},{title:"Walk",sets:[{distance_meters:1000,duration_seconds:660}]}]);
+ expect(generateDescription(w,null,null)).toContain("Warmup 1: 44.1 lbs · 10 reps");
+ expect(generateDescription(w,null,null)).toContain("100 lbs × 8");
+ expect(generateDescription(w,null,null)).toContain("0.62 mi");
+ expect(generateDescription(w,null,null,null,"metric")).toContain("45.4 kg × 8");
+ expect(generateDescription(w,null,null,null,"metric")).toContain("1.0 km");
 });
