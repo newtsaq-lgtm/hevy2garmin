@@ -35,6 +35,21 @@ export function generateDescription(
       const allSets = (ex.sets as Array<Record<string, unknown>>) || [];
       const working = allSets.filter((s) => s.type !== "warmup");
       const warmup = allSets.filter((s) => s.type === "warmup");
+      if (warmup.length && working.length) {
+        lines.push(`• ${name}: ${warmup.length} warmup ${warmup.length === 1 ? "set" : "sets"}`);
+        warmup.forEach((set, index) => {
+          const weight = Number(set.weight_kg ?? set.weight ?? 0);
+          const label = units === "imperial"
+            ? `${Number((weight / 0.45359237).toFixed(1))} lbs`
+            : `${Number(weight.toFixed(1))} kg`;
+          const parts: string[] = [];
+          if (set.weight_kg != null || set.weight != null) parts.push(label);
+          if (set.reps != null) parts.push(`${set.reps} reps`);
+          if (set.duration_seconds != null) parts.push(`${set.duration_seconds} sec`);
+          if (set.distance_meters != null) parts.push(units === "imperial" ? `${(Number(set.distance_meters) / 1609.344).toFixed(2)} mi` : `${(Number(set.distance_meters) / 1000).toFixed(2)} km`);
+          lines.push(`  Warmup ${index + 1}${parts.length ? ": " + parts.join(" · ") : ""}`);
+        });
+      }
       if (working.length) {
         const nLabel = working.length === 1 ? "set" : "sets";
         const hasDistance = working.some((s) => s.distance_meters);
