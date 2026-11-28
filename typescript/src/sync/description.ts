@@ -9,6 +9,7 @@ export function generateDescription(
   avgHr: number | null,
   /** Shown after the average when known: Garmin's max on a merged watch recording. */
   maxHr: number | null = null,
+  units: "imperial" | "metric" = "imperial",
 ): string {
   const lines: string[] = [];
   const title = (workout.title as string) || "Workout";
@@ -43,19 +44,19 @@ export function generateDescription(
           const totalDist = working.reduce((a, s) => a + (Number(s.distance_meters) || 0), 0);
           const totalDur = working.reduce((a, s) => a + (Number(s.duration_seconds) || 0), 0);
           const parts = [`${working.length} ${nLabel}`];
-          if (totalDist > 0) parts.push(`${(totalDist / 1000).toFixed(1)}km`);
+          if (totalDist > 0) parts.push(units === "imperial" ? `${(totalDist / 1609.344).toFixed(2)} mi` : `${(totalDist / 1000).toFixed(1)} km`);
           if (totalDur > 0) parts.push(`${Math.floor(totalDur / 60)}min`);
           lines.push(`• ${name}: ${parts.join(" · ")}`);
         } else {
-          const weights = working
-            .map((s) => (s.weight_kg ?? s.weight) as number | undefined)
-            .filter((w): w is number => w != null);
-          const reps = working
-            .map((s) => s.reps as number | undefined)
-            .filter((r): r is number => r != null);
-          const topWeight = weights.length ? Math.max(...weights) : 0;
-          const topReps = reps.length ? Math.max(...reps) : 0;
-          lines.push(`• ${name}: ${working.length} ${nLabel} · ${topWeight.toFixed(1)}kg × ${topReps}`);
+          lines.push(`• ${name}: ${working.length} ${nLabel}`);
+          working.forEach((set, index) => {
+            const weight = Number(set.weight_kg ?? set.weight ?? 0);
+            const reps = Number(set.reps ?? 0);
+            const label = units === "imperial"
+              ? `${Number((weight / 0.45359237).toFixed(1))} lbs`
+              : `${Number(weight.toFixed(1))} kg`;
+            lines.push(`  Set ${index + 1}: ${label} × ${reps}`);
+          });
         }
       } else if (warmup.length) {
         const sLabel = warmup.length === 1 ? "set" : "sets";
