@@ -338,7 +338,7 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     const stats: FitStats = { ...estimate, calories: calories ?? estimate.calories, avgHr };
     await gateway.rename(activityId, title);
     if (descriptionEnabled) {
-      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr));
+      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits));
     }
     await store.markSynced(wid, {
       garminActivityId: String(activityId),
@@ -605,7 +605,7 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     }
     await gateway.rename(existingId, title);
     if (descriptionEnabled) {
-      await gateway.describe(existingId, generateDescription(workout, fitStats.calories, fitStats.avgHr));
+      await gateway.describe(existingId, generateDescription(workout, fitStats.calories, fitStats.avgHr, null, options.measurementUnits));
     }
     await store.markSynced(wid, {
       garminActivityId: String(existingId),
@@ -769,7 +769,7 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     {
       await gateway.rename(activityId, title);
       if (descriptionEnabled) {
-        await gateway.describe(activityId, generateDescription(workout, fitStats.calories, fitStats.avgHr));
+        await gateway.describe(activityId, generateDescription(workout, fitStats.calories, fitStats.avgHr, null, options.measurementUnits));
       }
       // The replace strategy: our named activity is on Garmin and carries the
       // watch's HR, so the watch copy can go. Only after a successful upload,
