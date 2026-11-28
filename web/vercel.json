@@ -1,5 +1,9 @@
 {
   "crons": [
-    { "path": "/api/cron/sync", "schedule": "0 8 * * *" }
-  ]
+    {
+      "path": "/api/cron/sync",
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "buildCommand": "npm ci --prefix ../typescript && npm run build --prefix ../typescript && cp -R ../typescript/dist/. node_modules/hevy2garmin/dist/ && npm run build"
 }
