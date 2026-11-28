@@ -171,6 +171,7 @@ export interface SyncOneOptions {
   dryRun?: boolean;
   /** Whether to attach a text description on the activity. Default true. */
   descriptionEnabled?: boolean;
+  measurementUnits?: "imperial" | "metric";
   /**
    * Sync a SPECIFIC workout by its Hevy id instead of the next candidate. It
    * must still be an unsynced candidate (all three dedup layers still gate the
@@ -277,6 +278,7 @@ export interface MergeSettings {
 export interface RecoveryOptions {
   /** Attach a text description on a retried upload. Default true. */
   descriptionEnabled?: boolean;
+  measurementUnits?: "imperial" | "metric";
 }
 
 /** Result of reconcile/retry on a specific pending workout. */
