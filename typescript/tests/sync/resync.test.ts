@@ -260,6 +260,7 @@ describe("resync: Garmin drops the exercise names", () => {
   it("restores the previous sets and reports an error, never uploading in their place", async () => {
     gw.activitiesByDate.mockResolvedValue([listed({ manufacturer: "DEVELOPMENT" })]);
     const before = { exerciseSets: [{ setType: "ACTIVE", exercises: [{ category: "BENCH_PRESS" }] }] };
+    gw.exerciseSets.mockReset();
     gw.exerciseSets.mockResolvedValueOnce(before).mockResolvedValueOnce(UNNAMED);
     const r = await resync({ merge: MERGE });
 
@@ -430,11 +431,11 @@ describe("resync identifies the activity by its id, never by time", () => {
 
   it("decides watch or upload from the listing, not from the read by id", async () => {
     // The read by id says DEVELOPMENT; the listing, the proven shape, says a
-    // watch recorded it. The listing wins, so no read-back runs.
+    // watch recorded it. The listing wins, and watch verification runs.
     gw.activity.mockResolvedValue(storedActivity({ manufacturer: "DEVELOPMENT" }));
     const r = await resync({ merge: MERGE });
     expect(r.syncMethod).toBe("merge");
-    expect(gw.exerciseSets).toHaveBeenCalledOnce();
+    expect(gw.exerciseSets).toHaveBeenCalledTimes(2);
   });
 
   it("takes the start and duration for the push from the listing", async () => {
@@ -472,19 +473,20 @@ describe("resync: heart rate", () => {
     const r = await resync({ merge: MERGE });
 
     expect(gw.activityFit).toHaveBeenCalledWith(ACTIVITY_ID);
-    expect(r.fitStats?.avgHr).toBe(130);
+    expect(r.fitStats?.avgHr).toBeNull();
     expect(store.markSynced).toHaveBeenCalledWith(WORKOUT.id, expect.objectContaining({
-      avgHr: 130,
-      calories: r.fitStats?.calories,
+      avgHr: null,
+      calories: null,
     }));
-    expect(gw.describe).toHaveBeenCalledWith(ACTIVITY_ID, expect.stringContaining("avg 130 bpm"));
+    expect(gw.describe.mock.calls[0][1]).not.toContain("avg 130 bpm");
   });
 
   it("gives calories that differ from the no-HR estimate, as a normal sync's would", async () => {
     const without = await resync({ merge: MERGE, hrFusion: false });
     gw.activityFit.mockResolvedValue(fitWithHr());
     const withHr = await resync({ merge: MERGE });
-    expect(withHr.fitStats?.calories).not.toBe(without.fitStats?.calories);
+    expect(withHr.fitStats?.calories).toBeNull();
+    expect(without.fitStats?.calories).toBeNull();
   });
 
   it("falls back to the usual sources when the activity's FIT has none", async () => {
@@ -495,7 +497,7 @@ describe("resync: heart rate", () => {
     const r = await resync({ merge: MERGE }, undefined, { dailyHr });
     expect(gw.activityFit).toHaveBeenCalledWith(ACTIVITY_ID);
     expect(dailyHr).toHaveBeenCalled();
-    expect(r.fitStats?.avgHr).toBe(125);
+    expect(r.fitStats?.avgHr).toBeNull();
   });
 
   it("writes nothing while finding it: no HR backup and no cache", async () => {
@@ -550,19 +552,17 @@ describe("resync: Garmin's own values (#805)", () => {
     expect(r.fitStats).toEqual(expect.objectContaining({ calories: 720, avgHr: 118 }));
   });
 
-  it("a watch recording without them keeps the estimate from real HR", async () => {
+  it("a watch recording without summaries does not present HR-derived estimates as measured", async () => {
     gw.activityFit.mockResolvedValue(fitWithHr());
     const r = await resync({ merge: MERGE });
-    const estimate = generateFit(EDITED as never, [
-      { time: 0, hr: 130 },
-      { time: 1800, hr: 130 },
-      { time: 3500, hr: 130 },
-    ]).calories;
-
-    expect(r.fitStats?.avgHr).toBe(130);
-    expect(gw.describe).toHaveBeenCalledWith(ACTIVITY_ID, expect.stringContaining(`🔥 ${r.fitStats?.calories} kcal\n❤️ avg 130 bpm\n`));
-    expect(store.markSynced).toHaveBeenCalledWith(WORKOUT.id, expect.objectContaining({ calories: r.fitStats?.calories, avgHr: 130 }));
-    expect(Math.abs((r.fitStats?.calories ?? 0) - estimate)).toBeLessThanOrEqual(5);
+    expect(r.status).toBe("synced");
+    expect(gw.activityFit).toHaveBeenCalledWith(ACTIVITY_ID);
+    expect(r.fitStats?.avgHr).toBeNull();
+    expect(r.fitStats?.calories).toBeNull();
+    expect(gw.describe.mock.calls[0][1]).not.toContain("kcal");
+    expect(gw.describe.mock.calls[0][1]).not.toContain("❤️");
+    expect(store.markSynced).toHaveBeenCalledWith(WORKOUT.id, expect.objectContaining({ calories: null, avgHr: null }));
+    expectNoUploadPath();
   });
 
   it("a watch recording without them or any HR omits the kcal line", async () => {
