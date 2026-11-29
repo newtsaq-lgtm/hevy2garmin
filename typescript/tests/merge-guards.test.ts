@@ -99,7 +99,7 @@ describe("the pre-merge backup survives the process (#598)", () => {
     });
 
     await mergeIntoWatchActivity(g, WORKOUT, { enabled: true, strategy: "merge" }, { store: s });
-    expect(order).toEqual(["backup", "push"]);
+    expect(order).toEqual(["backup", "push", "push"]);
   });
 
   it("clears the backup once the merge has succeeded", async () => {
