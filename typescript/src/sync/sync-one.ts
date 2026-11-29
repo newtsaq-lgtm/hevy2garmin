@@ -488,7 +488,7 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
       });
     }
     mergeFallbackReason = outcome.reason ?? null;
-    if (mergeOptions.strategy === "merge" && outcome.activityId != null) {
+    if (mergeOptions.strategy === "merge" && outcome.activityId != null && !outcome.forceFreshUpload) {
       return {
         ...emptyResult(false, "existing_garmin_activity", remaining),
         status: "error",
