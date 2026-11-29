@@ -36,14 +36,15 @@ const WORKOUT = {
 };
 
 function gateway(over: Partial<GarminGateway> = {}): GarminGateway {
+  let saved: Record<string, unknown> | null = null;
   return {
     findExistingActivity: vi.fn(async () => null),
     upload: vi.fn(async () => ({ uploadId: 1, activityId: 999 })),
     rename: vi.fn(async () => {}),
     describe: vi.fn(async () => {}),
     activitiesByDate: vi.fn(async () => [ACT]),
-    exerciseSets: vi.fn(async () => ({ exerciseSets: [{ exerciseCategory: "BENCH_PRESS" }] })),
-    putExerciseSets: vi.fn(async () => {}),
+    exerciseSets: vi.fn(async () => saved ?? ({ exerciseSets: [{ exerciseCategory: "BENCH_PRESS" }] })),
+    putExerciseSets: vi.fn(async (_id: number, payload: Record<string, unknown>) => { saved = payload; }),
     deleteActivity: vi.fn(async () => {}),
     activityFit: vi.fn(async () => null),
     ...over,
