@@ -75,14 +75,15 @@ function store(): SyncStore & { calls: string[] } {
 }
 
 function gateway(over: Partial<GarminGateway> = {}, activities: unknown[] = [watchActivity()]): GarminGateway {
+  let saved: Record<string, unknown> | null = null;
   return {
     findExistingActivity: vi.fn(async () => null),
     upload: vi.fn(async () => ({ uploadId: 1, activityId: 999 })),
     rename: vi.fn(async () => {}),
     describe: vi.fn(async () => {}),
     activitiesByDate: vi.fn(async () => activities as never),
-    exerciseSets: vi.fn(async () => ({ exerciseSets: [] })),
-    putExerciseSets: vi.fn(async () => {}),
+    exerciseSets: vi.fn(async () => saved ?? ({ exerciseSets: [] })),
+    putExerciseSets: vi.fn(async (_id: number, payload: Record<string, unknown>) => { saved = payload; }),
     deleteActivity: vi.fn(async () => {}),
     activityFit: vi.fn(async () => null),
     ...over,
@@ -208,7 +209,7 @@ describe("mergeOnly: a Garmin activity matched", () => {
     expect(g.describe).toHaveBeenCalledOnce();
   });
 
-  it("a match the sets could not be pushed into falls through to the match path, not merge_pending", async () => {
+  it("a failed matched merge stays retryable without uploading", async () => {
     // Waiting ten minutes will not make Garmin accept the PUT, so holding the
     // workout back would only delay it.
     const g = gateway({
@@ -217,16 +218,15 @@ describe("mergeOnly: a Garmin activity matched", () => {
     });
     const s = store();
     const r = await syncOneWorkout(deps(g, s), { ...LIVE, merge: { enabled: true, watchStrategy: "merge" } });
-    expect(r.status).toBe("synced");
-    expect(r.syncMethod).toBe("match");
+    expect(r.status).toBe("error");
     expect(g.upload).not.toHaveBeenCalled();
-    expect(s.calls).toEqual(["markSynced:w1:upload_fallback"]);
+    expect(s.calls).toEqual([]);
   });
 
   it("Garmin dropping the names on our own upload forces a fresh upload, not merge_pending", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     // Our own earlier upload, so the read-back runs and finds no names.
-    const g = gateway({}, [watchActivity(START, { manufacturer: "DEVELOPMENT" })]);
+    const g = gateway({ exerciseSets: vi.fn(async () => ({ exerciseSets: [] })) }, [watchActivity(START, { manufacturer: "DEVELOPMENT" })]);
     const pending = syncOneWorkout(deps(g, store()), { ...LIVE, merge: { enabled: true, watchStrategy: "merge" } });
     await vi.advanceTimersByTimeAsync(10_000);
     const r = await pending;

@@ -54,6 +54,7 @@ export interface GarminMeasured {
   calories: number | null;
   avgHr: number | null;
   maxHr: number | null;
+  durationS?: number | null;
 }
 
 /**
@@ -64,14 +65,14 @@ export interface GarminMeasured {
  * the engine's own numbers stand.
  */
 export function garminMeasured(
-  activity: Pick<CandidateActivity, "manufacturer" | "calories" | "averageHR" | "maxHR">,
+  activity: Pick<CandidateActivity, "manufacturer" | "calories" | "averageHR" | "maxHR" | "duration">,
 ): GarminMeasured | null {
   if (!isWatchRecorded(activity)) return null;
   const known = (v: unknown) => {
     const n = Math.round(Number(v));
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  return { calories: known(activity.calories), avgHr: known(activity.averageHR), maxHr: known(activity.maxHR) };
+  return { calories: known(activity.calories), avgHr: known(activity.averageHR), maxHr: known(activity.maxHR), durationS: known(activity.duration) };
 }
 
 export interface MergeOptions extends MergeMatchOptions {
@@ -397,6 +398,35 @@ export async function pushSetsIntoActivity(
         forceFreshUpload: true,
         reason: "Garmin dropped the exercise names; restored and uploading a named activity instead",
       };
+    }
+  }
+
+  // Watch recordings may omit exercise names, but must retain the actual sets.
+  if (isWatch && strategy === "merge") {
+    await sleep(options.verifyDelayMs ?? DEFAULT_VERIFY_DELAY_MS);
+    let reason: string | null = null;
+    try {
+      const after = await gateway.exerciseSets(act.activityId);
+      const actual = ((after?.exerciseSets ?? []) as Array<Record<string, unknown>>)
+        .filter((s) => s.setType === "ACTIVE");
+      const expected = payload.exerciseSets.filter((s) => s.setType === "ACTIVE");
+      if (actual.length !== expected.length || expected.some((s, i) =>
+        Number(actual[i]?.repetitionCount ?? 0) !== (s.repetitionCount ?? 0) ||
+        !Number.isFinite(Number(actual[i]?.weight ?? 0)) ||
+        Math.abs(Number(actual[i]?.weight ?? 0) - (s.weight ?? 0)) > 1
+      )) {
+        reason = "Garmin set verification failed: count, reps or weights differ";
+      }
+    } catch (e) {
+      reason = "Garmin set verification unavailable: " + (e as Error).message;
+    }
+    if (reason) {
+      // Restore the original sets on a failed verification, retaining the durable backup.
+      if (backup && Array.isArray(backup.exerciseSets)) {
+        try { await gateway.putExerciseSets(act.activityId, backup); }
+        catch { reason += "; original set restoration failed"; }
+      }
+      return { merged: false, activityId: act.activityId, strategy, reason };
     }
   }
 

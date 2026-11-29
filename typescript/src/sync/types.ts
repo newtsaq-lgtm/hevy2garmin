@@ -31,7 +31,7 @@ export type DedupDecision =
 export interface FitStats {
   exercises: number;
   totalSets: number;
-  calories: number;
+  calories: number | null;
   avgHr: number | null;
   durationS: number;
 }

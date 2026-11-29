@@ -328,17 +328,17 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     let avgHr = estimate.avgHr;
     let maxHr: number | null = null;
     if (measured) {
-      const hasHr = Boolean(hrSamples && hrSamples.length);
-      calories = measured.calories ?? (hasHr ? estimate.calories : null);
-      avgHr = measured.avgHr ?? estimate.avgHr;
+      // Watch summaries are authoritative. Missing values must not silently
+      // become estimates in the notes or synchronization ledger.
+      calories = measured.calories;
+      avgHr = measured.avgHr;
       maxHr = measured.maxHr;
     }
-    // `FitStats.calories` is never null, so with no number to write it keeps
-    // the estimate the FIT encoder made.
-    const stats: FitStats = { ...estimate, calories: calories ?? estimate.calories, avgHr };
+    // Report the same authoritative values in the result, notes and ledger.
+    const stats: FitStats = { ...estimate, calories, avgHr };
     await gateway.rename(activityId, title);
     if (descriptionEnabled) {
-      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits));
+      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits, measured?.durationS));
     }
     await store.markSynced(wid, {
       garminActivityId: String(activityId),
@@ -487,6 +487,17 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
       });
     }
     mergeFallbackReason = outcome.reason ?? null;
+    if (mergeOptions.strategy === "merge" && outcome.activityId != null && !outcome.forceFreshUpload) {
+      return {
+        ...emptyResult(false, "existing_garmin_activity", remaining),
+        status: "error",
+        workout: workoutView(workout),
+        existingGarminActivityId: outcome.activityId,
+        mergeFallbackReason,
+        setsPushed: 0,
+        error: mergeFallbackReason ?? "Watch merge could not be verified",
+      };
+    }
     // Merge-only, and the merge found no activity at all: the watch recording
     // has not reached Garmin yet, or Garmin could not be asked. Leave the
     // workout for the next attempt. Nothing was claimed or written, so there
@@ -601,6 +612,21 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
         remaining,
         syncMethod: "match",
         error: null,
+      };
+    }
+    // A matching activity is not proof that its exercise sets were merged.
+    // Keep the workout retryable rather than recording a metadata-only fallback
+    // as a successful merge. Do not modify or replace the watch recording.
+    if (merge.enabled && mergeOptions.strategy === "merge") {
+      return {
+        ...emptyResult(false, "existing_garmin_activity", remaining),
+        status: "error",
+        workout: workoutView(workout),
+        fitStats,
+        existingGarminActivityId: existingId,
+        mergeFallbackReason,
+        setsPushed: 0,
+        error: mergeFallbackReason ?? "Existing Garmin activity matched, but exercise sets were not merged",
       };
     }
     await gateway.rename(existingId, title);

@@ -14,7 +14,7 @@ interface SyncResult {
   fitStats: {
     exercises: number;
     totalSets: number;
-    calories: number;
+    calories: number | null;
     avgHr: number | null;
     durationS: number;
   } | null;
@@ -181,7 +181,7 @@ export function SyncPanel({ ready }: { ready: boolean }) {
               {result.fitStats && (
                 <div className="mt-1 text-xs text-text-muted tabular-nums">
                   {result.fitStats.exercises} exercises · {result.fitStats.totalSets} sets ·{" "}
-                  {result.fitStats.calories} kcal
+                  {result.fitStats.calories == null ? "Calories unavailable" : `${result.fitStats.calories} kcal`}
                   {result.fitStats.avgHr != null && <> · {result.fitStats.avgHr} bpm avg</>} ·{" "}
                   {fmtDuration(result.fitStats.durationS)}
                 </div>

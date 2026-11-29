@@ -68,14 +68,15 @@ function store(): SyncStore & { calls: string[] } {
 }
 
 function gateway(over: Partial<GarminGateway> = {}, activities: unknown[] = [watchActivity()]): GarminGateway {
+  let saved: Record<string, unknown> | null = null;
   return {
     findExistingActivity: vi.fn(async () => null),
     upload: vi.fn(async () => ({ uploadId: 1, activityId: 999 })),
     rename: vi.fn(async () => {}),
     describe: vi.fn(async () => {}),
     activitiesByDate: vi.fn(async () => activities as never),
-    exerciseSets: vi.fn(async () => ({ exerciseSets: [] })),
-    putExerciseSets: vi.fn(async () => {}),
+    exerciseSets: vi.fn(async () => saved ?? ({ exerciseSets: [] })),
+    putExerciseSets: vi.fn(async (_id: number, payload: Record<string, unknown>) => { saved = payload; }),
     deleteActivity: vi.fn(async () => {}),
     activityFit: vi.fn(async () => null),
     ...over,

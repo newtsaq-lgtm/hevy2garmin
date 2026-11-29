@@ -33,22 +33,24 @@ const WATCH_ACTIVITY = {
 };
 
 function gw(over: Partial<GarminGateway> = {}, activities = [WATCH_ACTIVITY]): GarminGateway {
-  return {
+  let written: Record<string, unknown> | null = null;
+  const g = {
     findExistingActivity: vi.fn(async () => null),
     upload: vi.fn(async () => ({ uploadId: null, activityId: null })),
     rename: vi.fn(async () => {}),
     describe: vi.fn(async () => {}),
     activitiesByDate: vi.fn(async () => activities as never),
-    exerciseSets: vi.fn(async () => ({ exerciseSets: [{ old: true }] })),
-    putExerciseSets: vi.fn(async () => {}),
+    exerciseSets: vi.fn(async () => written ?? ({ exerciseSets: [{ old: true }] })),
+    putExerciseSets: vi.fn(async (_id: number, payload: Record<string, unknown>) => { written = payload; }),
     ...over,
   } as GarminGateway;
+  return g;
 }
 
 describe("mergeIntoWatchActivity", () => {
   it("pushes the sets for the merge strategy, which is what never happened before", async () => {
     const g = gw();
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(true);
     expect(r.activityId).toBe(777);
     expect(r.setsPushed).toBe(2);
@@ -58,9 +60,18 @@ describe("mergeIntoWatchActivity", () => {
     expect((payload as { exerciseSets: unknown[] }).exerciseSets.length).toBeGreaterThan(0);
   });
 
+  it("rejects a silent no-op on a watch recording", async () => {
+    const g = gw({ putExerciseSets: vi.fn(async () => {}) });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { verifyDelayMs: 0, now: NOW });
+    expect(r.merged).toBe(false);
+    expect(r.activityId).toBe(777);
+    expect(r.reason).toContain("verification failed");
+    expect(g.upload).not.toHaveBeenCalled();
+  });
+
   it("pushes nothing for describe, which is the behaviour merge was wrongly giving", async () => {
     const g = gw();
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "describe", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "describe", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(true);
     expect(r.setsPushed).toBe(0);
     expect(g.putExerciseSets).not.toHaveBeenCalled();
@@ -68,7 +79,7 @@ describe("mergeIntoWatchActivity", () => {
 
   it("asks the caller to replace rather than uploading or deleting itself", async () => {
     const g = gw();
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "replace", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "replace", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(false);
     expect(r.replaceWatchActivity).toBe(true);
     expect(r.activityId).toBe(777);
@@ -84,7 +95,7 @@ describe("mergeIntoWatchActivity", () => {
       }
     });
     const g = gw({ putExerciseSets: put as never });
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(false);
     expect(r.reason).toContain("exerciseSets push failed");
     expect(g.exerciseSets).toHaveBeenCalledWith(777);
@@ -99,11 +110,10 @@ describe("mergeIntoWatchActivity", () => {
     // reads back; this fake returns no sets, which reads as "Garmin dropped
     // them", so the merge is undone and a named upload is requested instead.
     const own = { ...WATCH_ACTIVITY, manufacturer: "DEVELOPMENT" };
-    const g = gw({}, [own]);
+    const g = gw({ exerciseSets: vi.fn(async () => ({ exerciseSets: [] })) }, [own]);
     const r = await mergeIntoWatchActivity(g, WORKOUT, {
       strategy: "merge",
-      now: NOW,
-      verifyDelayMs: 0,
+      verifyDelayMs: 0, now: NOW,
     });
     expect(g.putExerciseSets).toHaveBeenCalled();
     expect(r.forceFreshUpload).toBe(true);
@@ -111,14 +121,14 @@ describe("mergeIntoWatchActivity", () => {
 
   it("reports no match rather than merging into the wrong activity", async () => {
     const g = gw({}, []);
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(false);
     expect(r.reason).toBe("no matching Garmin activity found");
   });
 
   it("distinguishes a Garmin outage from a clean no-match", async () => {
     const g = gw({ activitiesByDate: vi.fn(async () => { throw new Error("503"); }) as never });
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(false);
     expect(r.reason).toContain("could not list Garmin activities");
   });
@@ -126,17 +136,17 @@ describe("mergeIntoWatchActivity", () => {
   it("honours the activity-type filter, so a climbing session is left alone", async () => {
     const climb = { ...WATCH_ACTIVITY, activityType: { typeKey: "indoor_climbing" } };
     const g = gw({}, [climb]);
-    const off = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const off = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(off.merged).toBe(false);
     const on = await mergeIntoWatchActivity(g, WORKOUT, {
-      strategy: "merge", now: NOW, activityTypes: ["strength_training", "indoor_climbing"],
+      strategy: "merge", verifyDelayMs: 0, now: NOW, activityTypes: ["strength_training", "indoor_climbing"],
     });
     expect(on.merged).toBe(true);
   });
 
   it("refuses a workout with no sets instead of wiping the activity's own", async () => {
     const g = gw();
-    const r = await mergeIntoWatchActivity(g, { ...WORKOUT, exercises: [] }, { strategy: "merge", now: NOW });
+    const r = await mergeIntoWatchActivity(g, { ...WORKOUT, exercises: [] }, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(false);
     expect(r.reason).toContain("no sets to push");
     expect(g.putExerciseSets).not.toHaveBeenCalled();
@@ -145,7 +155,7 @@ describe("mergeIntoWatchActivity", () => {
   it("defaults to merge, the documented default", async () => {
     expect(DEFAULT_WATCH_STRATEGY).toBe("merge");
     const g = gw();
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { now: NOW });
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { verifyDelayMs: 0, now: NOW });
     expect(r.strategy).toBe("merge");
     expect(g.putExerciseSets).toHaveBeenCalled();
   });
@@ -160,8 +170,9 @@ describe("mergeIntoWatchActivity", () => {
   };
 
   it("keeps the watch's own set timing by default (#748)", async () => {
-    const g = gw({ exerciseSets: vi.fn(async () => WATCH_SETS) as never });
-    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", now: NOW });
+    const g = gw();
+    vi.mocked(g.exerciseSets).mockResolvedValueOnce(WATCH_SETS);
+    const r = await mergeIntoWatchActivity(g, WORKOUT, { strategy: "merge", verifyDelayMs: 0, now: NOW });
     expect(r.merged).toBe(true);
     const [, payload] = (g.putExerciseSets as ReturnType<typeof vi.fn>).mock.calls[0];
     const active = (payload as { exerciseSets: Array<Record<string, unknown>> }).exerciseSets.filter(
@@ -172,11 +183,12 @@ describe("mergeIntoWatchActivity", () => {
   });
 
   it("uses the synthesized timing when preserveWatchTiming is off", async () => {
-    const g = gw({ exerciseSets: vi.fn(async () => WATCH_SETS) as never });
+    const g = gw();
+    vi.mocked(g.exerciseSets).mockResolvedValueOnce(WATCH_SETS);
     const r = await mergeIntoWatchActivity(g, WORKOUT, {
       strategy: "merge",
       preserveWatchTiming: false,
-      now: NOW,
+      verifyDelayMs: 0, now: NOW,
     });
     expect(r.merged).toBe(true);
     const [, payload] = (g.putExerciseSets as ReturnType<typeof vi.fn>).mock.calls[0];

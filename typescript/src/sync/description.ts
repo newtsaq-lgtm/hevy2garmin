@@ -10,6 +10,7 @@ export function generateDescription(
   /** Shown after the average when known: Garmin's max on a merged watch recording. */
   maxHr: number | null = null,
   units: "imperial" | "metric" = "imperial",
+  watchDurationS?: number | null,
 ): string {
   const lines: string[] = [];
   const title = (workout.title as string) || "Workout";
@@ -23,7 +24,10 @@ export function generateDescription(
   }
 
   lines.push(`🏋️ ${title}`);
-  if (durationS > 0) lines.push(`⏱️ ${Math.floor(durationS / 60)} min`);
+  if (watchDurationS != null && watchDurationS > 0) {
+    lines.push(`⏱️ Garmin recorded: ${Math.floor(watchDurationS / 60)}:${String(Math.floor(watchDurationS % 60)).padStart(2, "0")}`);
+    if (durationS > 0) lines.push(`Hevy session: ${Math.floor(durationS / 60)} min`);
+  } else if (durationS > 0) lines.push(`⏱️ ${Math.floor(durationS / 60)} min`);
   if (calories) lines.push(`🔥 ${calories} kcal`);
   if (avgHr) lines.push(maxHr ? `❤️ avg ${avgHr} · max ${maxHr} bpm` : `❤️ avg ${avgHr} bpm`);
 

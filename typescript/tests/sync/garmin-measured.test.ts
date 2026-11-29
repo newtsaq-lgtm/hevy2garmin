@@ -183,7 +183,7 @@ describe("mergeIntoWatchActivity's outcome", () => {
   it("carries the matched watch activity's values, rounded", async () => {
     const outcome = await mergeIntoWatchActivity(gw(watchActivity(MEASURED)), WORKOUT, { strategy: "merge" });
     expect(outcome.merged).toBe(true);
-    expect(outcome.measured).toEqual({ calories: 720, avgHr: 118, maxHr: 162 });
+    expect(outcome.measured).toEqual({ calories: 720, avgHr: 118, maxHr: 162, durationS: 3600 });
   });
 
   it("says a missing or 0 value is unknown", async () => {
@@ -192,7 +192,7 @@ describe("mergeIntoWatchActivity's outcome", () => {
       WORKOUT,
       { strategy: "describe" },
     );
-    expect(outcome.measured).toEqual({ calories: null, avgHr: null, maxHr: 150 });
+    expect(outcome.measured).toEqual({ calories: null, avgHr: null, maxHr: 150, durationS: 3600 });
   });
 
   it("carries none for our own upload", async () => {
