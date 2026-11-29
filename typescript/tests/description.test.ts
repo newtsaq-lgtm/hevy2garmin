@@ -101,4 +101,5 @@ it("supports metric and imperial distance and mixed warmups", () => {
  expect(generateDescription(w,null,null)).toContain("0.62 mi");
  expect(generateDescription(w,null,null,null,"metric")).toContain("45.4 kg × 8");
  expect(generateDescription(w,null,null,null,"metric")).toContain("1.0 km");
+ expect(generateDescription(w,null,null,null,"metric")).not.toContain(" lbs");
 });
