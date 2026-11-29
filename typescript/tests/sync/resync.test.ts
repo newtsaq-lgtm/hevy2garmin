@@ -468,7 +468,7 @@ describe("resync identifies the activity by its id, never by time", () => {
 });
 
 describe("resync: heart rate", () => {
-  it("reads it from the stored activity's own FIT, so calories and avg HR are a normal sync's", async () => {
+  it("reads the stored FIT without substituting estimates for watch summaries", async () => {
     gw.activityFit.mockResolvedValue(fitWithHr());
     const r = await resync({ merge: MERGE });
 
@@ -481,7 +481,7 @@ describe("resync: heart rate", () => {
     expect(gw.describe.mock.calls[0][1]).not.toContain("avg 130 bpm");
   });
 
-  it("gives calories that differ from the no-HR estimate, as a normal sync's would", async () => {
+  it("keeps missing watch calories unknown with or without HR", async () => {
     const without = await resync({ merge: MERGE, hrFusion: false });
     gw.activityFit.mockResolvedValue(fitWithHr());
     const withHr = await resync({ merge: MERGE });
@@ -505,7 +505,7 @@ describe("resync: heart rate", () => {
     const saveBackup = vi.fn(async () => {});
     const saveCache = vi.fn(async () => {});
     const r = await resync({ merge: MERGE }, undefined, { saveBackup, saveCache, loadBackup: async () => null });
-    expect(r.fitStats?.avgHr).toBe(130);
+    expect(r.fitStats?.avgHr).toBeNull();
     expect(saveBackup).not.toHaveBeenCalled();
     expect(saveCache).not.toHaveBeenCalled();
   });
