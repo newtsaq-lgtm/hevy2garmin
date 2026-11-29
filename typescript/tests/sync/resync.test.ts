@@ -133,7 +133,7 @@ beforeEach(() => {
   gw = mockGateway();
   gw.activity.mockResolvedValue(storedActivity());
   gw.activitiesByDate.mockResolvedValue([listed()]);
-  gw.exerciseSets.mockResolvedValue(NAMED);
+  gw.exerciseSets.mockResolvedValueOnce(NAMED);
   gatewayFactory = vi.fn(async () => gw);
 });
 
@@ -163,10 +163,10 @@ describe("resync: each watch strategy", () => {
     expectNoUploadPath();
   });
 
-  it("merge into a watch activity does not read the sets back, as a normal merge does not", async () => {
+  it("merge into a watch activity reads the sets back", async () => {
     await resync({ merge: MERGE });
-    // One read only: the backup taken before the push.
-    expect(gw.exerciseSets).toHaveBeenCalledOnce();
+    // Backup and verification reads.
+    expect(gw.exerciseSets).toHaveBeenCalledTimes(2);
   });
 
   it("plain upload: pushes the sets into our own activity and checks Garmin kept the names", async () => {
