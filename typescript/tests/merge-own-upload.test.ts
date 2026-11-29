@@ -130,6 +130,7 @@ describe("the read-back that has to come with it", () => {
 
     expect(out.merged).toBe(false);
     expect(out.reason).toContain("verification failed");
-    expect(g.putExerciseSets).toHaveBeenCalledTimes(1);
+    expect(g.putExerciseSets).toHaveBeenCalledTimes(2);
+    expect(g.putExerciseSets).toHaveBeenLastCalledWith(WATCH_ACT.activityId, named("UNKNOWN"));
   });
 });
