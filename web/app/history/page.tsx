@@ -23,6 +23,7 @@ interface HistoryRow {
   avg_hr: number | null;
   garmin_activity_id: string | null;
   status: string;
+  sync_method?: string | null;
 }
 
 interface HistoryData {
@@ -50,7 +51,7 @@ async function loadHistory(): Promise<HistoryData> {
       sql`SELECT count(*)::int AS total FROM synced_workouts`.catch(ifNoTable([] as Array<{ total: number }>)),
       sql`
         SELECT hevy_id, title, synced_at, resynced_at, calories, avg_hr,
-               garmin_activity_id, COALESCE(status, 'success') AS status
+               garmin_activity_id, sync_method, COALESCE(status, 'success') AS status
         FROM synced_workouts
         ORDER BY synced_at DESC
         LIMIT ${LIMIT}
@@ -69,6 +70,7 @@ async function loadHistory(): Promise<HistoryData> {
         avg_hr: r.avg_hr != null ? Number(r.avg_hr) : null,
         garmin_activity_id: r.garmin_activity_id ?? null,
         status: r.status,
+        sync_method: r.sync_method ?? null,
       })),
     };
   } catch (error) {
@@ -96,13 +98,15 @@ function ResyncedNote({ at }: { at: string | null }) {
   return label ? <div className="text-xs">{label}</div> : null;
 }
 
-function statusLabel(status: string): string {
+function statusLabel(status: string, method?: string | null): string {
   if (status === "manual") return "Marked as synced";
   if (status === "skipped") return "Skipped";
+  if (status === "failed") return "Failed";
+  if (method === "merge") return "Merged (recorded)";
   return "Uploaded";
 }
 
-function StatusPill({ status }: { status: string }) {
+function StatusPill({ status, method }: { status: string; method?: string | null }) {
   const styles: Record<string, string> = {
     success: "bg-success/15 text-success",
     manual: "bg-warm/15 text-warm",
@@ -125,7 +129,7 @@ function StatusPill({ status }: { status: string }) {
       >
         <polyline points="20 6 9 17 4 12" />
       </svg>
-      {statusLabel(status)}
+      {statusLabel(status, method)}
     </span>
   );
 }
@@ -212,7 +216,7 @@ export default async function HistoryPage() {
                     {r.garmin_activity_id ?? "—"}
                   </td>
                   <td className="px-4 py-2">
-                    <StatusPill status={r.status} />
+                    <StatusPill status={r.status} method={r.sync_method} />
                   </td>
                 </tr>
               ))}
