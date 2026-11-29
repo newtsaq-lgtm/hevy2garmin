@@ -37,6 +37,7 @@ export class MemoryStore implements SyncStore {
 
 /** A GarminGateway of spies. Defaults: nothing at the timestamp; upload → 555. */
 export function mockGateway() {
+  const saved = new Map<number, { exerciseSets: unknown[] }>();
   return {
     findExistingActivity: vi.fn(async (_startTime: string) => null as number | null),
     upload: vi.fn(async (_fit: Uint8Array, _start?: string) => ({ uploadId: 99, activityId: 555 as number | null })),
@@ -48,8 +49,8 @@ export function mockGateway() {
     activitiesByDate: vi.fn(async (_from: string, _to: string) => [] as unknown[]),
     // The rest of the gateway. A partial fake was fine while the paths under
     // test never reached these, but retry now runs the real sync, which can.
-    exerciseSets: vi.fn(async (_id: number) => ({ exerciseSets: [] })),
-    putExerciseSets: vi.fn(async (_id: number, _payload: unknown) => {}),
+    exerciseSets: vi.fn(async (_id: number) => saved.get(_id) ?? ({ exerciseSets: [] })),
+    putExerciseSets: vi.fn(async (_id: number, payload: unknown) => { saved.set(_id, payload as { exerciseSets: unknown[] }); }),
     deleteActivity: vi.fn(async (_id: number) => {}),
     activityFit: vi.fn(async (_id: number) => null),
     // Read only by a resync, which looks the stored activity up by id.
