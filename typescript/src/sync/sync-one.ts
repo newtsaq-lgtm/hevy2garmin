@@ -328,9 +328,10 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     let avgHr = estimate.avgHr;
     let maxHr: number | null = null;
     if (measured) {
-      const hasHr = Boolean(hrSamples && hrSamples.length);
-      calories = measured.calories ?? (hasHr ? estimate.calories : null);
-      avgHr = measured.avgHr ?? estimate.avgHr;
+      // Watch summaries are authoritative. Missing values must not silently
+      // become estimates in the notes or synchronization ledger.
+      calories = measured.calories;
+      avgHr = measured.avgHr;
       maxHr = measured.maxHr;
     }
     // `FitStats.calories` is never null, so with no number to write it keeps
