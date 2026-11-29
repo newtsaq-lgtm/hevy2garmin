@@ -123,13 +123,13 @@ describe("the read-back that has to come with it", () => {
     expect(g.putExerciseSets).toHaveBeenCalledTimes(1); // no restore
   });
 
-  it("skips the verification for a watch activity under the merge strategy", async () => {
-    // We keep the watch activity knowing Garmin will not show our names on it.
-    // Verifying would restore and discard a merge we meant to keep.
+  it("rejects a watch read-back missing the submitted repetitions and weights", async () => {
+    // Missing names are acceptable, but missing reps and weights are not.
     const g = gateway(WATCH_ACT, named("UNKNOWN"));
     const out = await mergeIntoWatchActivity(g, WORKOUT, fast);
 
-    expect(out.merged).toBe(true);
+    expect(out.merged).toBe(false);
+    expect(out.reason).toContain("verification failed");
     expect(g.putExerciseSets).toHaveBeenCalledTimes(1);
   });
 });
