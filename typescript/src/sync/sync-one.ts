@@ -603,6 +603,21 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
         error: null,
       };
     }
+    // A matching activity is not proof that its exercise sets were merged.
+    // Keep the workout retryable rather than recording a metadata-only fallback
+    // as a successful merge. Do not modify or replace the watch recording.
+    if (merge.enabled && mergeOptions.strategy === "merge") {
+      return {
+        ...emptyResult(false, "existing_garmin_activity", remaining),
+        status: "error",
+        workout: workoutView(workout),
+        fitStats,
+        existingGarminActivityId: existingId,
+        mergeFallbackReason,
+        setsPushed: 0,
+        error: mergeFallbackReason ?? "Existing Garmin activity matched, but exercise sets were not merged",
+      };
+    }
     await gateway.rename(existingId, title);
     if (descriptionEnabled) {
       await gateway.describe(existingId, generateDescription(workout, fitStats.calories, fitStats.avgHr, null, options.measurementUnits));
