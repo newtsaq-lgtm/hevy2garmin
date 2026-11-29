@@ -400,6 +400,30 @@ export async function pushSetsIntoActivity(
     }
   }
 
+  // Watch recordings may omit exercise names, but must retain the actual sets.
+  if (isWatch && strategy === "merge") {
+    await sleep(options.verifyDelayMs ?? DEFAULT_VERIFY_DELAY_MS);
+    let reason: string | null = null;
+    try {
+      const after = await gateway.exerciseSets(act.activityId);
+      const actual = ((after?.exerciseSets ?? []) as Array<Record<string, unknown>>)
+        .filter((s) => s.setType === "ACTIVE");
+      const expected = payload.exerciseSets.filter((s) => s.setType === "ACTIVE");
+      if (actual.length !== expected.length || expected.some((s, i) =>
+        Number(actual[i]?.repetitionCount ?? 0) !== (s.repetitionCount ?? 0) ||
+        !Number.isFinite(Number(actual[i]?.weight ?? 0)) ||
+        Math.abs(Number(actual[i]?.weight ?? 0) - (s.weight ?? 0)) > 1
+      )) {
+        reason = "Garmin set verification failed: count, reps or weights differ";
+      }
+    } catch (e) {
+      reason = "Garmin set verification unavailable: " + (e as Error).message;
+    }
+    if (reason) {
+      return { merged: false, activityId: act.activityId, strategy, reason };
+    }
+  }
+
   // The merge landed. Drop the backup, because a stale one is worse than none:
   // a later restore would put back sets from a merge that has been superseded.
   if (store?.clearMergeBackup) await store.clearMergeBackup(act.activityId).catch(() => {});
