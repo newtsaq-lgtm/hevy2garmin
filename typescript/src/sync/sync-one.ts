@@ -487,6 +487,17 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
       });
     }
     mergeFallbackReason = outcome.reason ?? null;
+    if (mergeOptions.strategy === "merge" && outcome.activityId != null) {
+      return {
+        ...emptyResult(false, "existing_garmin_activity", remaining),
+        status: "error",
+        workout: workoutView(workout),
+        existingGarminActivityId: outcome.activityId,
+        mergeFallbackReason,
+        setsPushed: 0,
+        error: mergeFallbackReason ?? "Watch merge could not be verified",
+      };
+    }
     // Merge-only, and the merge found no activity at all: the watch recording
     // has not reached Garmin yet, or Garmin could not be asked. Leave the
     // workout for the next attempt. Nothing was claimed or written, so there
