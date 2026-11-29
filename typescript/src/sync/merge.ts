@@ -421,6 +421,11 @@ export async function pushSetsIntoActivity(
       reason = "Garmin set verification unavailable: " + (e as Error).message;
     }
     if (reason) {
+      // Restore the original sets on a failed verification, retaining the durable backup.
+      if (backup && Array.isArray(backup.exerciseSets)) {
+        try { await gateway.putExerciseSets(act.activityId, backup); }
+        catch { reason += "; original set restoration failed"; }
+      }
       return { merged: false, activityId: act.activityId, strategy, reason };
     }
   }
