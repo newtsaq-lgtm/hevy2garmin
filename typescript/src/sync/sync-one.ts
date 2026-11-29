@@ -334,9 +334,8 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
       avgHr = measured.avgHr;
       maxHr = measured.maxHr;
     }
-    // `FitStats.calories` is never null, so with no number to write it keeps
-    // the estimate the FIT encoder made.
-    const stats: FitStats = { ...estimate, calories: calories ?? estimate.calories, avgHr };
+    // Report the same authoritative values in the result, notes and ledger.
+    const stats: FitStats = { ...estimate, calories, avgHr };
     await gateway.rename(activityId, title);
     if (descriptionEnabled) {
       await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits, measured?.durationS));
