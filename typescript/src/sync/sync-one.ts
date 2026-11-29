@@ -339,7 +339,7 @@ export async function syncOneWorkout(deps: SyncDeps, options: SyncOneOptions = {
     const stats: FitStats = { ...estimate, calories: calories ?? estimate.calories, avgHr };
     await gateway.rename(activityId, title);
     if (descriptionEnabled) {
-      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits));
+      await gateway.describe(activityId, generateDescription(picked, calories, avgHr, maxHr, options.measurementUnits, measured?.durationS));
     }
     await store.markSynced(wid, {
       garminActivityId: String(activityId),
