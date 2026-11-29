@@ -54,6 +54,7 @@ export interface GarminMeasured {
   calories: number | null;
   avgHr: number | null;
   maxHr: number | null;
+  durationS?: number | null;
 }
 
 /**
@@ -64,14 +65,14 @@ export interface GarminMeasured {
  * the engine's own numbers stand.
  */
 export function garminMeasured(
-  activity: Pick<CandidateActivity, "manufacturer" | "calories" | "averageHR" | "maxHR">,
+  activity: Pick<CandidateActivity, "manufacturer" | "calories" | "averageHR" | "maxHR" | "duration">,
 ): GarminMeasured | null {
   if (!isWatchRecorded(activity)) return null;
   const known = (v: unknown) => {
     const n = Math.round(Number(v));
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  return { calories: known(activity.calories), avgHr: known(activity.averageHR), maxHr: known(activity.maxHR) };
+  return { calories: known(activity.calories), avgHr: known(activity.averageHR), maxHr: known(activity.maxHR), durationS: known(activity.duration) };
 }
 
 export interface MergeOptions extends MergeMatchOptions {
