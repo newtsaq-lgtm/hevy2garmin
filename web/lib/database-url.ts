@@ -1,3 +1,4 @@
+import { assertLiveAccess } from "./fitness/safety";
 /**
  * Where the Postgres connection string comes from.
  *
@@ -38,6 +39,7 @@ export const DATABASE_URL_VARS = [
 export function resolveDatabaseUrl(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
+  assertLiveAccess();
   for (const name of DATABASE_URL_VARS) {
     const url = env[name]?.trim();
     if (url && (url.includes("postgres") || url.includes("neon"))) return url;

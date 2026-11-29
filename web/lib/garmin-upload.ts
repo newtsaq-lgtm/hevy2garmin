@@ -1,3 +1,4 @@
+import { assertLiveAccess } from "./fitness/safety";
 /**
  * Garmin upload wrappers — the DANGEROUS half of the sync engine.
  *
@@ -54,6 +55,7 @@ export async function normalizeGarminTokenRow(sql: ReturnType<typeof getDb>): Pr
  * This authenticates only; it does not upload or mutate any activity.
  */
 export async function getGarminClient(databaseUrl?: string): Promise<GarminClient> {
+  assertLiveAccess();
   if (cachedClient) return cachedClient;
   const url = databaseUrl ?? resolveDatabaseUrl();
   if (!url) throw new Error("DATABASE_URL not set (cannot load Garmin tokens)");

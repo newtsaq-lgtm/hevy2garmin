@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { fitnessSandbox } from "@/lib/fitness/safety";
 import { NavBar } from "@/components/nav-bar";
 import { authEnabled } from "@/lib/auth";
 import { withBasePath } from "@/lib/base-path";
@@ -22,10 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="dark">
       <head>
         {/* Optional error reports: forwarded only when a collector is configured. */}
-        <script dangerouslySetInnerHTML={{ __html: clientErrorScript(withBasePath("/api/client-error")) }} />
+        {!fitnessSandbox() && <script dangerouslySetInnerHTML={{ __html: clientErrorScript(withBasePath("/api/client-error")) }} />}
       </head>
       <body className="bg-base text-text min-h-screen antialiased">
-        <NavBar authEnabled={authEnabled()} />
+        {!fitnessSandbox() && <NavBar authEnabled={authEnabled()} />}
         <div className="pb-20 md:pb-0">{children}</div>
       </body>
     </html>

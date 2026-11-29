@@ -1,9 +1,4 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/sync",
-      "schedule": "0 8 * * *"
-    }
-  ],
+  "crons": [],
   "buildCommand": "npm run build"
 }

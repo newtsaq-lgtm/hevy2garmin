@@ -1,4 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { fitnessSandbox, sandboxAllowsPath } from "./lib/fitness/safety";
 import { countVisit } from "@/lib/visit-counter";
 
 /* Session verify is INLINED here (not imported from @/lib/auth) because Vercel's
@@ -211,6 +212,12 @@ function demoPublicResponse(pathname: string, method: string): NextResponse {
     When no secret/password is set: open in development, but a production deploy serves only
     the setup and login pages until one is configured (#550). */
 export async function proxy(req: NextRequest, event?: NextFetchEvent) {
+  if (fitnessSandbox()) {
+    const path = req.nextUrl.pathname;
+    if (!sandboxAllowsPath(path, req.method)) return new NextResponse("Sandbox: live routes disabled", { status: 403 });
+    if (path === "/") { const url = req.nextUrl.clone(); url.pathname = "/fitness"; return NextResponse.redirect(url); }
+    return NextResponse.next();
+  }
   // Optional visit counter: does nothing unless COLLECTOR_URL and COLLECTOR_TOKEN are set.
   countVisit(req, event);
   const { pathname } = req.nextUrl;
