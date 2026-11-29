@@ -162,7 +162,7 @@ describe("our own uploads keep the engine's estimate", () => {
     expect(t.ledger()).toEqual(expect.objectContaining({ calories: GUESS, avgHr: null }));
   });
 
-  it("an upload's description and ledger are byte-identical to before", async () => {
+  it("an upload preserves estimated calories and ledger with individual set formatting", async () => {
     const store = new MemoryStore();
     const gw = mockGateway();
     await syncOneWorkout(
@@ -170,7 +170,7 @@ describe("our own uploads keep the engine's estimate", () => {
       { dryRun: false, hrFusion: false },
     );
     expect(gw.describe.mock.calls[0][1]).toBe(
-      "🏋️ Push Day\n⏱️ 60 min\n🔥 297 kcal\n\n• Bench Press: 1 set · 80.0kg × 5\n\n— synced by hevy2garmin",
+      "🏋️ Push Day\n⏱️ 60 min\n🔥 297 kcal\n\n• Bench Press: 1 set\n  Set 1: 176.4 lbs × 5\n\n— synced by hevy2garmin",
     );
     expect(store.completePending.mock.calls[0][1]).toEqual(expect.objectContaining({ calories: 297, avgHr: null }));
   });

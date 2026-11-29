@@ -225,6 +225,7 @@ export default async function SettingsPage() {
           hrFusionEnabled={hrFusion.enabled == null ? true : Boolean(hrFusion.enabled)}
           photosEnabled={workoutPhotos.enabled == null ? true : Boolean(workoutPhotos.enabled)}
           mergeWatchStrategy={String(merge.merge_watch_strategy ?? "merge")}
+          measurementUnits={merge.measurement_units === "metric" ? "metric" : "imperial"}
           weightKg={numOrNull(profile.weight_kg)}
           birthYear={numOrNull(profile.birth_year)}
           sex={profile.sex != null ? String(profile.sex) : null}

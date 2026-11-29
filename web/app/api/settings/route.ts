@@ -61,6 +61,7 @@ function sanitise(key: string, raw: Obj): Obj {
       out.merge_watch_strategy = WATCH_STRATEGIES.includes(s) ? s : "merge";
     }
     if ("merge_mode" in raw) out.merge_mode = Boolean(raw.merge_mode);
+    if (raw.measurement_units === "imperial" || raw.measurement_units === "metric") out.measurement_units = raw.measurement_units;
     if ("description_enabled" in raw) out.description_enabled = Boolean(raw.description_enabled);
     if ("merge_overlap_pct" in raw) {
       const n = clampInt(raw.merge_overlap_pct, 50, 95);
